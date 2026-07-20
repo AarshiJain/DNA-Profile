@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DNA Comparison Profile</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --panel: rgba(255, 255, 255, 0.88);
+        --panel-strong: #ffffff;
+        --ink: #1c2430;
+        --muted: #5f6b79;
+        --line: #dce5ef;
+        --shadow: 0 18px 45px rgba(21, 33, 52, 0.12);
+        --ma: #5b8dee;
+        --ma-soft: rgba(91, 141, 238, 0.14);
+        --mbi: #ec6a5a;
+        --mbi-soft: rgba(236, 106, 90, 0.14);
+        --accent: #2b3440;
+        --choice: #0f766e;
+        --section: #d7e9fb;
+        --section-text: #0f1720;
+        --chip: #def5c7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at top left, rgba(91, 141, 238, 0.15), transparent 30%),
+          radial-gradient(circle at top right, rgba(236, 106, 90, 0.12), transparent 30%),
+          linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+        color: var(--ink);
+        font-family: "Avenir Next", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(16, 24, 40, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(16, 24, 40, 0.03) 1px, transparent 1px);
+        background-size: 42px 42px;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent 92%);
+      }
+
+      .shell {
+        width: min(1500px, calc(100vw - 32px));
+        margin: 24px auto 36px;
+        padding: 18px 18px 28px;
+        background: #ffffff;
+        border-radius: 26px;
+        box-shadow: 0 24px 70px rgba(21, 33, 52, 0.12);
+      }
+
+      .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 8px 0 18px;
+      }
+
+      .hero-controls {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .title {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        border: 1px solid rgba(91, 141, 238, 0.26);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 8px 24px rgba(18, 33, 56, 0.08);
+        font-size: clamp(1.05rem, 1vw + 0.8rem, 1.45rem);
+        font-weight: 500;
+        letter-spacing: 0.01em;
+      }
+
+      .hero-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 6px;
+      }
+
+      .summary-btn.toggle {
+        background: rgba(91, 141, 238, 0.1);
+        color: #254c85;
+      }
+
+      .summary-btn.toggle.is-active {
+        background: rgba(91, 141, 238, 0.18);
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+      }
+
+      .legend-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(16, 24, 40, 0.4);
+      }
+
+      .legend-dot.ma {
+        background: linear-gradient(180deg, #f5b2bf, #f8d0da);
+      }
+
+      .legend-dot.mbi {
+        background: linear-gradient(180deg, #fff5b6, #f8eaa0);
+      }
+
+      .section {
+        margin-top: 18px;
+      }
+
+      #quiz {
+        position: relative;
+      }
+
+      .section-header {
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        background: var(--section);
+        color: var(--section-text);
+        font-size: 1.04rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        border-radius: 4px;
+      }
+
+      .rows {
+        display: grid;
+        gap: 14px;
+      }
+
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(250px, 300px) minmax(440px, 1fr) minmax(250px, 300px);
+        align-items: stretch;
+        gap: 18px;
+        min-height: 134px;
+      }
+
+      .row::before {
+        content: "";
+        position: absolute;
+        left: calc(300px + 9px);
+        right: calc(300px + 9px);
+        top: 50%;
+        transform: translateY(-50%);
+        border-top: 2px dashed rgba(113, 128, 150, 0.6);
+        pointer-events: none;
+      }
+
+      .card {
+        position: relative;
+        z-index: 1;
+        padding: 12px 13px 14px;
+        background: var(--panel);
+        border: 1px solid #bdd7f7;
+        border-radius: 7px;
+        box-shadow: 0 7px 18px rgba(38, 61, 87, 0.08);
+        backdrop-filter: blur(10px);
+      }
+
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 1.03rem;
+        line-height: 1.12;
+        font-weight: 600;
+      }
+
+      .card p {
+        margin: 0;
+        color: #394554;
+        font-size: 0.82rem;
+        line-height: 1.3;
+      }
+
+      .chips {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .chip {
+        display: inline-flex;
+        width: fit-content;
+        max-width: 100%;
+        padding: 4px 6px;
+        border-radius: 4px;
+        background: var(--chip);
+        color: #113015;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        line-height: 1.2;
+      }
+
+      .scale {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 0 16px;
+        min-width: 0;
+      }
+
+      .dots-track {
+        position: absolute;
+        inset: 50% 16px auto 16px;
+        transform: translateY(-50%);
+        height: 3px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(91, 141, 238, 0.35), rgba(236, 106, 90, 0.35));
+        pointer-events: none;
+      }
+
+      .dot {
+        position: relative;
+        z-index: 1;
+        width: 36px;
+        height: 36px;
+        margin: 0;
+        padding: 0;
+        border-radius: 50%;
+        border: 2px solid #2a313b;
+        background: #ffffff;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px rgba(18, 33, 56, 0.08);
+        cursor: pointer;
+        transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+      }
+
+      .dot::after {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border-radius: inherit;
+        background: transparent;
+        transition: background 140ms ease;
+      }
+
+      .dot:hover {
+        transform: translateY(-1px) scale(1.04);
+      }
+
+      .dot[aria-pressed="true"] {
+        border-color: var(--choice);
+        background: rgba(15, 118, 110, 0.14);
+        box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.1), 0 4px 12px rgba(18, 33, 56, 0.12);
+      }
+
+      .dot.ma-selected {
+        border-color: var(--choice);
+      }
+
+      .dot.ma-selected::after {
+        background: rgba(15, 118, 110, 0.96);
+      }
+
+      .dot.mbi-selected {
+        border-color: var(--choice);
+      }
+
+      .dot.mbi-selected::after {
+        background: rgba(15, 118, 110, 0.96);
+      }
+
+      .dot.ma-guide,
+      .dot.mbi-guide {
+        border-color: #2a313b;
+        background: #ffffff;
+      }
+
+      .dot.ma-guide::after,
+      .dot.mbi-guide::after {
+        background: #ffffff;
+      }
+
+      .dot-label {
+        position: absolute;
+        left: 50%;
+        top: calc(100% + 7px);
+        transform: translateX(-50%);
+        white-space: nowrap;
+        color: #7b8796;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        opacity: 0;
+        transition: opacity 140ms ease;
+      }
+
+      .dot:hover .dot-label {
+        opacity: 1;
+      }
+
+      .summary {
+        margin-top: 24px;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(119, 140, 165, 0.25);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+
+      .summary-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .summary-title {
+        margin: 0;
+        font-size: 1.08rem;
+        font-weight: 800;
+      }
+
+      .summary-meta {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .summary-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .summary-btn {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 140ms ease, opacity 140ms ease, background 140ms ease;
+      }
+
+      .summary-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+      }
+
+      .summary-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .summary-btn.reset {
+        background: rgba(16, 24, 40, 0.07);
+        color: #213042;
+      }
+
+      .summary-btn.recommend {
+        background: #16202b;
+        color: #ffffff;
+      }
+
+      .result {
+        display: none;
+        margin-top: 14px;
+      }
+
+      .result.show {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .result-card {
+        padding: 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(91, 141, 238, 0.22);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 1), rgba(247, 250, 255, 1));
+      }
+
+      .result-card strong {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 0.98rem;
+      }
+
+      .result-card p {
+        margin: 0;
+        color: #405060;
+        line-height: 1.45;
+        font-size: 0.92rem;
+      }
+
+      .score {
+        display: inline-flex;
+        margin-top: 10px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(16, 24, 40, 0.06);
+        color: #22303f;
+        font-weight: 700;
+        font-size: 0.82rem;
+      }
+
+      .path-wrap {
+        position: relative;
+      }
+
+      .paths {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      .ref-path {
+        fill: none;
+        stroke-width: 3.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0;
+        transition: opacity 140ms ease;
+      }
+
+      .show-reference-lines .ref-path {
+        opacity: 0.32;
+      }
+
+      .ref-path.ma {
+        stroke: var(--ma);
+      }
+
+      .ref-path.mbi {
+        stroke: var(--mbi);
+      }
+
+      .user-path {
+        fill: none;
+        stroke: var(--choice);
+        stroke-width: 4.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.95;
+        filter: drop-shadow(0 3px 8px rgba(16, 24, 40, 0.18));
+      }
+
+      .guide {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: linear-gradient(180deg, transparent, rgba(16, 24, 40, 0.12), transparent);
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      @media (max-width: 1180px) {
+        .row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          min-height: auto;
+          padding-top: 14px;
+          padding-bottom: 14px;
+        }
+
+        .row::before {
+          display: none;
+        }
+
+        .scale {
+          padding: 8px 10px 20px;
+        }
+
+        .dots-track {
+          inset: 50% 10px auto 10px;
+        }
+
+        .result {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 780px) {
+        .shell {
+          width: min(100vw - 18px, 1500px);
+          margin-top: 12px;
+        }
+
+        .legend {
+          gap: 16px;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        .row {
+          gap: 12px;
+        }
+
+        .card h3 {
+          font-size: 1rem;
+        }
+
+        .dot {
+          width: 30px;
+          height: 30px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-controls">
+          <button class="summary-btn toggle" id="toggleLinesBtn" type="button" aria-pressed="false">Show MA / MBI lines</button>
+        </div>
+        <div class="title">DNA Comparison Profile</div>
+        <div class="legend" aria-label="Legend">
+          <span class="legend-item"><span class="legend-dot ma"></span> MA</span>
+          <span class="legend-item"><span class="legend-dot mbi"></span> MBI</span>
+        </div>
+      </section>
+
+      <div id="quiz"></div>
+
+      <section class="summary" aria-live="polite">
+        <div class="summary-top">
+          <h2 class="summary-title">Your recommendation</h2>
+          <div class="summary-actions">
+            <button class="summary-btn reset" id="resetBtn" type="button">Reset</button>
+            <button class="summary-btn recommend" id="recommendBtn" type="button" disabled>Suggest Recommendations</button>
+          </div>
+        </div>
+        <div class="summary-meta" id="summaryMeta">Choose one dot in each row, then click Suggest Recommendations.</div>
+        <div class="result" id="resultPanel">
+          <div class="result-card">
+            <strong id="resultTitle">MA</strong>
+            <p id="resultBody">Your detailed recommendation will appear here after you submit the quiz.</p>
+            <span class="score" id="resultScore">0 selected</span>
+          </div>
+          <div class="result-card">
+            <strong>How the decision works</strong>
+            <p>
+              The quiz compares how far left or right you lean across all rows. Your final recommendation will be
+              either MA or MBI, with MBI used as the tie-breaker because it includes the MA foundation and adds more depth.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const rowDefaults = [
+        { ma: 0, mbi: 4 },
+        { ma: 1, mbi: 5 },
+        { ma: 0, mbi: 4 },
+        { ma: 1, mbi: 5 },
+        { ma: 0, mbi: 3 },
+        { ma: 1, mbi: 4 },
+        { ma: 0, mbi: 4 },
+        { ma: 1, mbi: 5 },
+        { ma: 0, mbi: 3 },
+        { ma: 1, mbi: 4 },
+        { ma: 0, mbi: 4 },
+        { ma: 1, mbi: 5 },
+        { ma: 0, mbi: 3 },
+        { ma: 1, mbi: 5 },
+      ];
+
+      const sections = [
+        {
+          title: "Autonomy & Impact",
+          rows: [
+            {
+              leftTitle: "Structured Learning",
+              leftBody:
+                "Follow clear objectives, framework prompts, and project milestones to achieve refined, deliberate outcomes.",
+              leftChips: ["SBIZ 704 The Innovator's Mindset", "SBIZ 755 M.A. High-Impact Project"],
+              rightTitle: "Autonomous Pathfinding",
+              rightBody:
+                "Move beyond the brief to define project directions where no predetermined playbook exists.",
+              rightChips: ["SBIZ 750 From Complex Challenges to Sustained Success"],
+            },
+            {
+              leftTitle: "Project Asset Delivery",
+              leftBody: "Master core toolkits to build polished, end-to-end design solutions.",
+              leftChips: ["DMGT 706 Idea Visualization"],
+              rightTitle: "Business Value Delivery",
+              rightBody:
+                "Connect design solutions directly to corporate revenue, organizational impact, and market growth.",
+              rightChips: ["SBIZ 797 Business Innovation Lab: Strategy and Implementation"],
+            },
+          ],
+        },
+        {
+          title: "Thinking & Systems Complexity",
+          rows: [
+            {
+              leftTitle: "Targeted Problem Solving",
+              leftBody:
+                "Solve specific user and product friction points within clearly defined project boundaries.",
+              leftChips: ["DMGT 702 Innovation: Past, Present, and Future"],
+              rightTitle: "Ecosystem-Wide Solving",
+              rightBody:
+                "Look beyond a single project to solve multi-layered challenges across the whole industry.",
+              rightChips: ["SBIZ 750 From Complex Challenges to Sustained Success"],
+            },
+            {
+              leftTitle: "Milestone Planning",
+              leftBody: "Manage immediate project roadmaps, short-term deadlines, and sprint goals.",
+              leftChips: ["DMGT 720 Design Innovation: Planning and Implementation"],
+              rightTitle: "Long-Term Future Forecasting",
+              rightBody:
+                "Synthesize macro market shifts and future trends to map resilient, long-range organizational strategies.",
+              rightChips: ["SBIZ 742 Futurecasting: Trends and Foresight"],
+            },
+            {
+              leftTitle: "User Experience Insights",
+              leftBody: "Gather foundational data using user personas, behavioral patterns, and journey maps.",
+              leftChips: ["SDES 711 Methods of Contextual Research"],
+              rightTitle: "Strategic Market Insights",
+              rightBody:
+                "Translate user behaviors into market advantages that dictate overarching business strategy.",
+              rightChips: ["SBIZ 757 Business Innovation Lab: Research and Insights"],
+            },
+            {
+              leftTitle: "Local Context Strategy",
+              leftBody:
+                "Adapt and customize design touchpoints to deeply resonate with a specific, localized audience.",
+              leftChips: ["DMGT 732 Facilitating Creative Thinking"],
+              rightTitle: "Global Enterprise Strategy",
+              rightBody:
+                "Scale local insights into resilient models that align across international borders and regulatory environments.",
+              rightChips: ["SBIZ 739 Business Innovation in a Global Context"],
+            },
+          ],
+        },
+        {
+          title: "Collaboration & Cross-Functional Leadership",
+          rows: [
+            {
+              leftTitle: "Design Team Collaboration",
+              leftBody: "Collaborate smoothly with immediate creative peers inside a shared studio.",
+              leftChips: ["DMGT 720 Design Innovation: Planning and Implementation"],
+              rightTitle: "Cross-Functional Collaboration",
+              rightBody:
+                "Step out of the studio to coordinate conflicting goals across Tech, Legal, and Finance.",
+              rightChips: ["SBIZ 797 Business Innovation Lab: Strategy and Implementation"],
+            },
+            {
+              leftTitle: "Creative Vision Pitching",
+              leftBody: "Present standalone creative ideas clearly and visually across design channels.",
+              leftChips: ["DMGT 706 Idea Visualization", "DMGT 732 Facilitating Creative Thinking"],
+              rightTitle: "Executive Boardroom Pitching",
+              rightBody:
+                "Elevate creative pitches into business narratives that persuade executives to fund your ideas.",
+              rightChips: ["SBIZ 738 Persuasion, Influence, and Negotiation", "DMGT 754 Visionary Leadership: Driving Innovation and Growth"],
+            },
+            {
+              leftTitle: "Workshop Facilitation Basics",
+              leftBody:
+                "Lead and facilitate co-creation sessions utilizing standard design tools to align immediate project teams.",
+              leftChips: ["SBIZ 755 M.A. High-Impact Project"],
+              rightTitle: "Workshop Facilitation Leadership",
+              rightBody:
+                "Take full command of the room to steer alignment through intense executive friction.",
+              rightChips: ["SBIZ 738 Persuasion, Influence, and Negotiation", "SBIZ 797 Business Innovation Lab: Strategy and Implementation"],
+            },
+          ],
+        },
+        {
+          title: "Business & Financial Acumen",
+          rows: [
+            {
+              leftTitle: "Workflow Operational Literacy",
+              leftBody: "Document and understand day-to-day operations inside a single internal department.",
+              leftChips: ["SBIZ 717 Strategic Financial Management"],
+              rightTitle: "Company-Wide Strategic Governance",
+              rightBody:
+                "Use operational knowledge to guide macro business strategy and corporate restructuring.",
+              rightChips: ["SBIZ 797 Business Innovation Lab"],
+            },
+            {
+              leftTitle: "Project Budget Management",
+              leftBody:
+                "Keep line-item costs efficient and minimize waste within a scoped project budget.",
+              leftChips: ["SBIZ 704 The Innovator's Mindset"],
+              rightTitle: "Corporate Resource Allocation",
+              rightBody:
+                "Shift from tracking project budgets to managing corporate balance sheets to fund growth.",
+              rightChips: ["SBIZ 739 Business Innovation in a Global Context", "SBIZ 750 From Complex Challenges to Sustained Success"],
+            },
+            {
+              leftTitle: "Team Workflow Optimization",
+              leftBody: "Optimize internal design team workflows to increase speed and reduce friction.",
+              leftChips: ["SBIZ 755 M.A. High-Impact Project"],
+              rightTitle: "System-Wide Business Transformation",
+              rightBody:
+                "Scale team fixes to overhaul legacy company models, embedding design leadership at the core.",
+              rightChips: ["DMGT 754 Visionary Leadership: Driving Innovation and Growth"],
+            },
+          ],
+        },
+        {
+          title: "Professional Identity & Strategic Positioning",
+          rows: [
+            {
+              leftTitle: "Individual Output Ownership",
+              leftBody:
+                "Take personal responsibility for delivering great creative work and design assets on time.",
+              leftChips: ["DMGT 706 Idea Visualization"],
+              rightTitle: "Overall Venture Accountability",
+              rightBody:
+                "Expand ownership to run the financial health, culture, and ultimate success of a business unit.",
+              rightChips: ["SBIZ 797 Business Innovation Lab: Strategy and Implementation"],
+            },
+            {
+              leftTitle: "Advisory & Cohort Networking",
+              leftBody:
+                "Build deep professional networks within design tracks, equipping you for focused advisory and internal leadership roles.",
+              leftChips: ["DMGT 732 Facilitating Creative Thinking"],
+              rightTitle: "Strategic Ecosystem Networking",
+              rightBody:
+                "Tap into an expansive network of cross-industry leaders, consultants, and executives, opening diverse pathways for corporate and elective ventures.",
+              rightChips: ["SBIZ 739 Business Innovation in a Global Context"],
+            },
+          ],
+        },
+      ];
+
+      const quiz = document.getElementById("quiz");
+      const resultPanel = document.getElementById("resultPanel");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultBody = document.getElementById("resultBody");
+      const resultScore = document.getElementById("resultScore");
+      const summaryMeta = document.getElementById("summaryMeta");
+      const toggleLinesBtn = document.getElementById("toggleLinesBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const recommendBtn = document.getElementById("recommendBtn");
+
+      const totalRows = sections.reduce((count, section) => count + section.rows.length, 0);
+      const state = Array.from({ length: totalRows }, () => ({ choice: null }));
+
+      let pathFrame = null;
+      let svg = null;
+      let maPath = null;
+      let mbiPath = null;
+      let userPath = null;
+      let showReferenceLines = false;
+
+      function labelChips(chips) {
+        return chips.map((chip) => `<span class="chip">${chip}</span>`).join("");
+      }
+
+      function buildQuiz() {
+        quiz.innerHTML = "";
+        let rowIndex = 0;
+
+        sections.forEach((section) => {
+          const sectionEl = document.createElement("section");
+          sectionEl.className = "section";
+          sectionEl.innerHTML = `
+            <div class="section-header">${section.title}</div>
+            <div class="rows"></div>
+          `;
+
+          const rowsEl = sectionEl.querySelector(".rows");
+
+          section.rows.forEach((row) => {
+            const currentIndex = rowIndex;
+            const rowEl = document.createElement("article");
+            rowEl.className = "row";
+            rowEl.dataset.rowIndex = String(currentIndex);
+            rowEl.innerHTML = `
+              <div class="card left-card">
+                <h3>${row.leftTitle}</h3>
+                <p>${row.leftBody}</p>
+                <div class="chips">${labelChips(row.leftChips)}</div>
+              </div>
+              <div class="scale" role="group" aria-label="${row.leftTitle} to ${row.rightTitle}"></div>
+              <div class="card right-card">
+                <h3>${row.rightTitle}</h3>
+                <p>${row.rightBody}</p>
+                <div class="chips">${labelChips(row.rightChips)}</div>
+              </div>
+            `;
+
+            const scale = rowEl.querySelector(".scale");
+            const track = document.createElement("div");
+            track.className = "dots-track";
+            scale.appendChild(track);
+
+            for (let choice = 0; choice < 6; choice += 1) {
+              const dot = document.createElement("button");
+              dot.type = "button";
+              dot.className = "dot";
+              dot.dataset.choice = String(choice);
+              if (choice === rowDefaults[currentIndex].ma) dot.classList.add("ma-guide");
+              if (choice === rowDefaults[currentIndex].mbi) dot.classList.add("mbi-guide");
+              dot.setAttribute("aria-label", `${row.leftTitle} scale position ${choice + 1} of 6`);
+              dot.innerHTML = `<span class="dot-label">${choice + 1}</span>`;
+              dot.addEventListener("click", () => {
+                state[currentIndex].choice = choice;
+                updateRowSelection(rowEl, choice);
+                updateStatus();
+                updateOverlay();
+              });
+              scale.appendChild(dot);
+            }
+
+            rowsEl.appendChild(rowEl);
+            updateRowSelection(rowEl, state[currentIndex].choice);
+            rowIndex += 1;
+          });
+
+          quiz.appendChild(sectionEl);
+        });
+      }
+
+      function updateRowSelection(rowEl, selectedIndex) {
+        rowEl.querySelectorAll(".dot").forEach((dot, index) => {
+          const isSelected = selectedIndex !== null && index === selectedIndex;
+          dot.setAttribute("aria-pressed", String(isSelected));
+          dot.classList.remove("ma-selected", "mbi-selected", "is-selected");
+          if (isSelected) {
+            dot.classList.add("is-selected");
+            if (index <= 2) dot.classList.add("ma-selected");
+            else dot.classList.add("mbi-selected");
+          }
+        });
+      }
+
+      function ensureOverlay() {
+        if (pathFrame) return;
+
+        pathFrame = document.createElement("div");
+        pathFrame.className = "paths";
+        pathFrame.innerHTML = `
+          <svg class="paths-svg" preserveAspectRatio="none" aria-hidden="true">
+            <path class="ref-path ma"></path>
+            <path class="ref-path mbi"></path>
+            <path class="user-path"></path>
+          </svg>
+        `;
+
+        quiz.prepend(pathFrame);
+        svg = pathFrame.querySelector("svg");
+        maPath = pathFrame.querySelector(".ref-path.ma");
+        mbiPath = pathFrame.querySelector(".ref-path.mbi");
+        userPath = pathFrame.querySelector(".user-path");
+      }
+
+      function setReferenceLineVisibility(visible) {
+        showReferenceLines = visible;
+        quiz.classList.toggle("show-reference-lines", visible);
+        toggleLinesBtn.classList.toggle("is-active", visible);
+        toggleLinesBtn.setAttribute("aria-pressed", String(visible));
+        toggleLinesBtn.textContent = visible ? "Hide MA / MBI lines" : "Show MA / MBI lines";
+      }
+
+      function dotCenter(dot, quizRect) {
+        const rect = dot.getBoundingClientRect();
+        return {
+          x: rect.left - quizRect.left + rect.width / 2,
+          y: rect.top - quizRect.top + rect.height / 2,
+        };
+      }
+
+      function pathFromPoints(points) {
+        if (!points.length) return "";
+        const segments = [`M ${points[0].x} ${points[0].y}`];
+        for (let index = 1; index < points.length; index += 1) {
+          segments.push(`L ${points[index].x} ${points[index].y}`);
+        }
+        return segments.join(" ");
+      }
+
+      function pathFromOptionalPoints(points) {
+        const paths = [];
+        let currentSegment = [];
+
+        points.forEach((point) => {
+          if (!point) {
+            if (currentSegment.length) {
+              paths.push(pathFromPoints(currentSegment));
+              currentSegment = [];
+            }
+            return;
+          }
+          currentSegment.push(point);
+        });
+
+        if (currentSegment.length) {
+          paths.push(pathFromPoints(currentSegment));
+        }
+
+        return paths.filter(Boolean).join(" ");
+      }
+
+      function updateOverlay() {
+        ensureOverlay();
+
+        const quizRect = quiz.getBoundingClientRect();
+        const rows = [...quiz.querySelectorAll(".row")];
+        if (!rows.length) return;
+
+        svg.setAttribute("viewBox", `0 0 ${quizRect.width} ${quizRect.height}`);
+        svg.setAttribute("width", quizRect.width);
+        svg.setAttribute("height", quizRect.height);
+
+        const maPoints = [];
+        const mbiPoints = [];
+        const userPoints = [];
+
+        rows.forEach((row, index) => {
+          const dots = [...row.querySelectorAll(".dot")];
+          const defaults = rowDefaults[index];
+          const selectedIndex = state[index].choice;
+
+          if (dots[defaults.ma]) maPoints.push(dotCenter(dots[defaults.ma], quizRect));
+          if (dots[defaults.mbi]) mbiPoints.push(dotCenter(dots[defaults.mbi], quizRect));
+          userPoints.push(selectedIndex === null ? null : dotCenter(dots[selectedIndex], quizRect));
+        });
+
+        maPath.setAttribute("d", pathFromPoints(maPoints));
+        mbiPath.setAttribute("d", pathFromPoints(mbiPoints));
+        userPath.setAttribute("d", pathFromOptionalPoints(userPoints));
+      }
+
+      function updateStatus() {
+        const answered = state.filter((item) => item.choice !== null).length;
+        recommendBtn.disabled = answered < totalRows;
+        summaryMeta.textContent =
+          answered === totalRows
+            ? "All rows are answered. Click Suggest Recommendations to see your fit."
+            : `${answered} / ${totalRows} answered. Pick one dot per row, then click Suggest Recommendations.`;
+      }
+
+      function resetQuiz() {
+        state.forEach((item) => {
+          item.choice = null;
+        });
+
+        quiz.querySelectorAll(".row").forEach((rowEl) => updateRowSelection(rowEl, null));
+        resultPanel.classList.remove("show");
+        resultTitle.textContent = "MA";
+        resultBody.textContent = "Your detailed recommendation will appear here after you submit the quiz.";
+        resultScore.textContent = "0 selected";
+        updateStatus();
+        updateOverlay();
+      }
+
+      function renderRecommendation() {
+        const answered = state.filter((item) => item.choice !== null).length;
+        if (answered < totalRows) return;
+
+        const totalScore = state.reduce((sum, item) => sum + (item.choice ?? 0), 0);
+        const averageScore = totalScore / totalRows;
+        const leaning = averageScore >= 2.5 ? "MBI" : "MA";
+
+        const maLeans = state.filter((item) => item.choice !== null && item.choice <= 2).length;
+        const mbiLeans = state.filter((item) => item.choice !== null && item.choice >= 3).length;
+
+        resultTitle.textContent = leaning;
+        resultBody.textContent =
+          leaning === "MBI"
+            ? "Your selections lean toward the two-year MBI pathway. That suggests you want broader scope, more cross-functional complexity, and a stronger bridge into strategic business-level work."
+            : "Your selections lean toward the one-year MA pathway. That suggests you prefer a more focused, guided route with tighter project scope and a clearer entry into design management fundamentals.";
+        resultScore.textContent = `${maLeans} MA-leaning, ${mbiLeans} MBI-leaning`;
+        resultPanel.classList.add("show");
+        summaryMeta.textContent =
+          leaning === "MBI"
+            ? "Recommendation generated: MBI, because your pattern sits closer to the broader and more expansive pathway."
+            : "Recommendation generated: MA, because your pattern stays closer to the focused and guided pathway.";
+        resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      buildQuiz();
+      updateStatus();
+      updateOverlay();
+      setReferenceLineVisibility(false);
+
+      toggleLinesBtn.addEventListener("click", () => {
+        setReferenceLineVisibility(!showReferenceLines);
+      });
+      resetBtn.addEventListener("click", resetQuiz);
+      recommendBtn.addEventListener("click", renderRecommendation);
+
+      window.addEventListener("resize", updateOverlay, { passive: true });
+      new ResizeObserver(() => updateOverlay()).observe(quiz);
+    </script>
+  </body>
+</html>
